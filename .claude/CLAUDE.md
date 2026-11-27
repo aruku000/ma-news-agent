@@ -17,6 +17,7 @@
 | 1 | `collect.py` | TDnet・EDINET を読み、語で対象を選び、PDF本文をテキストにする | `runs/<日付>/items.json`、`txt/` |
 | 2 | Claude（RUNBOOK） | 本文を読み、規模・SaaS/HR で②を絞り、要約と読み上げ原稿を書く | `ma_news_<日付>.md`、`script.txt` |
 | 3 | `tts.py` | 原稿を MP3 にする | `ma_news_<日付>.mp3` |
+| 2' | `quote.py` | 開示にプレミアムが無いとき、Claude が対象会社の直近株価（Yahoo Finance、参考値）を調べる（2026-11-27〜） | 標準出力の JSON |
 | 4 | `upload_drive.py` | Drive のフォルダへ置く。あわせて `ma_news_latest.mp3`／`.md` を同じIDのまま差し替える（携帯のホーム画面用、2026-11-04〜。README の案A） | `drive.json` にフォルダIDと latest のID |
 
 毎日の手順の正は `RUNBOOK.md`。方針と比較は `README.md`。クラウドで動かすときの違い（鍵・引き継ぎ・ウォッチ先がコードだけ）は `CLOUD.md`。

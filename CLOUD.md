@@ -24,7 +24,7 @@ PC が7時に起きていない日でも7時に出すため、Claude Code のク
   - 2026-11-16：`pip` と `python`（/usr/local/bin の 3.11）が別の Python を指しており、`pip install` では `python` に requests が入らなかった。セットアップは結果がキャッシュされるので、**ルーチンのプロンプトの最初に `python -m pip install -q -r requirements.txt` を入れて毎回そろえる**ようにした
   - 2026-11-16：TTS（edge-tts）は certifi の証明書しか見ず、プロキシの CA（`/root/.ccr/ca-bundle.crt`）で止まっていた。`tts.py` の `_patch_edge_ssl()` で OS・`SSL_CERT_FILE`・この CA も信頼するようにした（検証は切らない）
 - 環境変数：`EDINET_API_KEY`、`GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET`、`GOOGLE_REFRESH_TOKEN`、`TZ=Asia/Tokyo`
-- 外への通信を許すドメイン：`www.release.tdnet.info`、`api.edinet-fsa.go.jp`、`disclosure2.edinet-fsa.go.jp`、`disclosure2dl.edinet-fsa.go.jp`、`oauth2.googleapis.com`、`www.googleapis.com`、`speech.platform.bing.com`（edge-tts）、pypi
+- 外への通信を許すドメイン：`www.release.tdnet.info`、`api.edinet-fsa.go.jp`、`disclosure2.edinet-fsa.go.jp`、`disclosure2dl.edinet-fsa.go.jp`、`oauth2.googleapis.com`、`www.googleapis.com`、`speech.platform.bing.com`（edge-tts）、pypi、`query1.finance.yahoo.com`（`quote.py` の参考株価。2026-11-27〜）
 - 時刻：平日 7:00 JST ＝ cron `0 22 * * 0-4`（UTC）
 
 ## ルーチンのプロンプト
