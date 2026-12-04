@@ -15,6 +15,7 @@ import mimetypes
 import os
 import re
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -38,10 +39,38 @@ def token():
     return json.load(urllib.request.urlopen("https://oauth2.googleapis.com/token", body))["access_token"]
 
 
+# Drive の利用枠。clasp の OAuth クライアント（project 1072944905499）は世界中の clasp 利用者と共有で、
+# 「Total Query Cost / Units per minute per user」を超えると 403 rateLimitExceeded が返る（2026-12-04 確認）。
+# 1分ほど待てば戻るので、利用枠の 403・429・5xx だけ待ってやり直す（ほかの 403 はそのまま止める）。
+WAITS = (20, 40, 70)
+
+
+def open_with_retry(req):
+    for i in range(len(WAITS) + 1):
+        try:
+            return urllib.request.urlopen(req)
+        except urllib.error.HTTPError as e:
+            body = e.read()[:2000].decode("utf-8", "replace")
+            limited = e.code in (429, 500, 502, 503, 504) or (e.code == 403 and "ateLimitExceeded" in body)
+            reason = re.search(r'"reason":\s*"([^"]+)"', body)
+            msg = f"Drive API {e.code} {reason.group(1) if reason else ''} {req.get_method()} {req.full_url.split('?')[0]}"
+            if limited and i < len(WAITS):
+                sys.stderr.write(f"{msg} → {WAITS[i]}秒待ってやり直します（{i + 1}/{len(WAITS)}）\n")
+                time.sleep(WAITS[i])
+                continue
+            sys.stderr.write(msg + "\n")
+            raise
+
+
 def call(method, url, tok, body=None, content_type="application/json"):
     data = body if isinstance(body, (bytes, type(None))) else json.dumps(body).encode("utf-8")
     req = urllib.request.Request(url, data=data, method=method, headers={"Authorization": "Bearer " + tok, "Content-Type": content_type})
-    return json.load(urllib.request.urlopen(req))
+    return json.load(open_with_retry(req))
+
+
+def download(fid, tok):
+    req = urllib.request.Request(f"{API}/{fid}?alt=media", headers={"Authorization": "Bearer " + tok})
+    return open_with_retry(req).read()
 
 
 def folder_id(tok):

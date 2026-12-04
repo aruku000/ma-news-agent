@@ -12,7 +12,6 @@ import datetime as dt
 import os
 import sys
 import urllib.parse
-import urllib.request
 
 import upload_drive as ud
 
@@ -43,14 +42,21 @@ def sub_id(tok):
     return fid
 
 
+def children(sub, tok):
+    """_state の中身を1回の問い合わせで取る（名前ごとに探すと問い合わせが増え、利用枠に当たりやすい）"""
+    q = f"'{sub}' in parents and trashed=false"
+    r = ud.call("GET", f"{ud.API}?q={urllib.parse.quote(q)}&fields=files(id,name)&pageSize=1000", tok)["files"]
+    return {f["name"]: f["id"] for f in r}
+
+
 def pull(tok, sub):
+    have = children(sub, tok)
     for remote, local in files().items():
-        fid = find(remote, sub, tok)
+        fid = have.get(remote)
         if not fid:
             print(f"{remote}: Drive に無い（手元のまま）")
             continue
-        req = urllib.request.Request(f"{ud.API}/{fid}?alt=media", headers={"Authorization": "Bearer " + tok})
-        data = urllib.request.urlopen(req).read()
+        data = ud.download(fid, tok)
         path = os.path.join(HERE, local)
         os.makedirs(os.path.dirname(path) or HERE, exist_ok=True)
         with open(path, "wb") as f:
@@ -59,6 +65,7 @@ def pull(tok, sub):
 
 
 def push(tok, sub):
+    have = children(sub, tok)
     for remote, local in files().items():
         path = os.path.join(HERE, local)
         if not os.path.exists(path):
@@ -66,7 +73,7 @@ def push(tok, sub):
         with open(path, "rb") as f:
             data = f.read()
         mime = "text/plain" if not remote.endswith(".json") else "application/json"
-        fid = find(remote, sub, tok)
+        fid = have.get(remote)
         if fid:
             ud.call("PATCH", f"{ud.UPLOAD}/{fid}?uploadType=media&fields=id", tok, data, mime)
         else:
